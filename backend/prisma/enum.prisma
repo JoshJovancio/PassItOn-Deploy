@@ -1,5 +1,79 @@
 enum Role {
-  Moderator @map("MODERATOR")
-  Administrator   @map("ADMINISTRATOR")
-  User    @map("USER")
+  MEMBER
+  OPERATOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  FLAGGED
+  SUSPENDED
+}
+
+enum ItemCondition {
+  NEW
+  LIKE_NEW
+  USED_FAIR
+}
+
+enum TransactionType {
+  SALE
+  RENT
+  EXCHANGE
+  FREE
+}
+
+enum ListingStatus {
+  ACTIVE
+  RESERVED
+  UNAVAILABLE
+  ARCHIVED
+  REMOVED_BY_MOD
+}
+
+enum TransactionStatus {
+  REQUESTED
+  ACCEPTED
+  REJECTED
+  IN_MEETING
+  COMPLETION_PENDING
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum MessageDeliveryStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum NotificationType {
+  NEW_REQUEST
+  REQUEST_ACCEPTED
+  REQUEST_REJECTED
+  NEW_MESSAGE
+  STATUS_CHANGED
+  MODERATION_ACTION
+}
+
+enum ReportCategory {
+  PROHIBITED_ITEM
+  SUSPECTED_FRAUD
+  HARASSMENT
+  NO_SHOW
+}
+
+enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum ModerationAction {
+  DISMISS
+  REMOVE_LISTING
+  FLAG_USER
+  SUSPEND_USER
 }

@@ -13,7 +13,7 @@ const sendAuthenticatedResponse = (
   res,
   { statusCode = 200, message, data },
 ) => {
-  res.cookie("teksid_token", data.token, authCookieOptions);
+  res.cookie("passiton_token", data.token, authCookieOptions);
 
   return sendSuccess(res, {
     statusCode,
@@ -62,7 +62,7 @@ export const managerLogin = async (req, res) => {
 };
 
 export const logout = async (_req, res) => {
-  res.clearCookie("teksid_token", {
+  res.clearCookie("passiton_token", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",

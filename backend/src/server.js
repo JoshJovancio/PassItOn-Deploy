@@ -53,7 +53,7 @@ const startServer = async () => {
     await connectDB();
 
     server = app.listen(env.PORT, () => {
-      console.log(`TEKSID API listening on port ${env.PORT}`);
+      console.log(`PassItOn API listening on port ${env.PORT}`);
     });
 
     server.on("error", (error) => {

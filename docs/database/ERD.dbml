@@ -1,0 +1,261 @@
+Enum Role {
+  MEMBER
+  OPERATOR
+  ADMIN
+}
+
+Enum UserStatus {
+  ACTIVE
+  FLAGGED
+  SUSPENDED
+}
+
+Enum ItemCondition {
+  NEW
+  LIKE_NEW
+  USED_FAIR
+}
+
+Enum TransactionType {
+  SALE
+  RENT
+  EXCHANGE
+  FREE
+}
+
+Enum ListingStatus {
+  ACTIVE
+  RESERVED
+  UNAVAILABLE
+  ARCHIVED
+  REMOVED_BY_MOD
+}
+
+Enum TransactionStatus {
+  REQUESTED
+  ACCEPTED
+  REJECTED
+  IN_MEETING
+  COMPLETION_PENDING
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+Enum MessageDeliveryStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+Enum NotificationType {
+  NEW_REQUEST
+  REQUEST_ACCEPTED
+  REQUEST_REJECTED
+  NEW_MESSAGE
+  STATUS_CHANGED
+  MODERATION_ACTION
+}
+
+Enum ReportCategory {
+  PROHIBITED_ITEM
+  SUSPECTED_FRAUD
+  HARASSMENT
+  NO_SHOW
+}
+
+Enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+Enum ModerationAction {
+  DISMISS
+  REMOVE_LISTING
+  FLAG_USER
+  SUSPEND_USER
+}
+
+Table User {
+  id uuid [pk]
+  fullName varchar [not null]
+  email varchar [unique, not null]
+  phoneNumber varchar [not null]
+  passwordHash varchar [not null]
+  role Role [default: 'MEMBER']
+  status UserStatus [default: 'ACTIVE']
+  isVerified boolean [default: false]
+  latitude float
+  longitude float
+  areaName varchar
+  searchRadiusKm int [default: 5]
+  createdAt timestamp [default: `now()`]
+  updatedAt timestamp
+}
+
+Table OtpVerification {
+  id uuid [pk]
+  userId uuid [not null, ref: > User.id]
+  code varchar(6) [not null]
+  attempts int [default: 0]
+  expiresAt timestamp [not null]
+  usedAt timestamp
+  createdAt timestamp [default: `now()`]
+
+  Indexes {
+    (userId, createdAt)
+  }
+}
+
+Table Category {
+  id uuid [pk]
+  name varchar [unique, not null]
+  slug varchar [unique, not null]
+  isActive boolean [default: true]
+  createdAt timestamp [default: `now()`]
+  updatedAt timestamp
+}
+
+Table Listing {
+  id uuid [pk]
+  ownerId uuid [not null, ref: > User.id]
+  categoryId uuid [not null, ref: > Category.id]
+  title varchar(80) [not null]
+  description text [not null]
+  condition ItemCondition [not null]
+  transactionType TransactionType [not null]
+  status ListingStatus [default: 'ACTIVE']
+  price decimal(12,2)
+  pricePerDay decimal(12,2)
+  maxRentalDays int
+  desiredExchangeInfo text
+  latitude float [not null]
+  longitude float [not null]
+  areaName varchar [not null]
+  deletedAt timestamp
+  createdAt timestamp [default: `now()`]
+  updatedAt timestamp
+
+  Indexes {
+    (status, deletedAt, categoryId, transactionType)
+    (latitude, longitude)
+    (ownerId)
+  }
+}
+
+Table ListingImage {
+  id uuid [pk]
+  listingId uuid [not null, ref: > Listing.id]
+  imageUrl varchar [not null]
+  displayOrder int [default: 0]
+  createdAt timestamp [default: `now()`]
+}
+
+Table Transaction {
+  id uuid [pk]
+  listingId uuid [not null, ref: > Listing.id]
+  ownerId uuid [not null, ref: > User.id]
+  requesterId uuid [not null, ref: > User.id]
+  transactionType TransactionType [not null]
+  status TransactionStatus [default: 'REQUESTED']
+  proposedRentalDays int
+  rentalStartDate timestamp
+  rentalEndDate timestamp
+  offeredListingId uuid [ref: > Listing.id]
+  cashAgreementNote text
+  rejectionReason text
+  closeReason text
+  meetingLocation varchar
+  meetingScheduledAt timestamp
+  meetingLocked boolean [default: false]
+  roomClosedAt timestamp
+  ownerConfirmedAt timestamp
+  requesterConfirmedAt timestamp
+  autoCompleteAt timestamp
+  createdAt timestamp [default: `now()`]
+  updatedAt timestamp
+
+  Indexes {
+    (status, autoCompleteAt)
+    (ownerId, status)
+    (requesterId, status)
+  }
+  Note: 'Enforce partial unique index on (listingId, requesterId) WHERE status = REQUESTED'
+}
+
+Table TransactionAuditLog {
+  id uuid [pk]
+  transactionId uuid [not null, ref: > Transaction.id]
+  triggeringUserId uuid [ref: > User.id]
+  previousStatus TransactionStatus
+  newStatus TransactionStatus [not null]
+  note text
+  createdAt timestamp [default: `now()`]
+}
+
+Table TransactionMessage {
+  id uuid [pk]
+  transactionId uuid [not null, ref: > Transaction.id]
+  senderId uuid [not null, ref: > User.id]
+  content text [not null]
+  deliveryStatus MessageDeliveryStatus [default: 'SENT']
+  createdAt timestamp [default: `now()`]
+
+  Indexes {
+    (transactionId, createdAt)
+  }
+}
+
+Table Notification {
+  id uuid [pk]
+  userId uuid [not null, ref: > User.id]
+  type NotificationType [not null]
+  title varchar [not null]
+  body text [not null]
+  relatedTransactionId uuid [ref: > Transaction.id]
+  isRead boolean [default: false]
+  createdAt timestamp [default: `now()`]
+
+  Indexes {
+    (userId, isRead, createdAt)
+  }
+}
+
+Table Report {
+  id uuid [pk]
+  reporterId uuid [not null, ref: > User.id]
+  reportedUserId uuid [ref: > User.id]
+  reportedListingId uuid [ref: > Listing.id]
+  category ReportCategory [not null]
+  explanation text [not null]
+  status ReportStatus [default: 'PENDING']
+  resolvedById uuid [ref: > User.id]
+  resolutionAction ModerationAction
+  resolutionNote text
+  resolvedAt timestamp
+  createdAt timestamp [default: `now()`]
+
+  Note: 'Enforce CHECK (reportedUserId IS NOT NULL OR reportedListingId IS NOT NULL)'
+}
+
+Table AdminAuditLog {
+  id uuid [pk]
+  adminId uuid [not null, ref: > User.id]
+  action varchar [not null]
+  targetType varchar [not null]
+  targetId uuid [not null]
+  metadata jsonb
+  createdAt timestamp [default: `now()`]
+}
+
+Table SystemErrorLog {
+  id uuid [pk]
+  statusCode int [not null]
+  method varchar [not null]
+  path varchar [not null]
+  message text [not null]
+  stackTrace text
+  createdAt timestamp [default: `now()`]
+}

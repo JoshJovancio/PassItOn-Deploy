@@ -1,16 +1,36 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
-import { authRepository } from "../modules/auth/auth.repository.js";
+import { prisma } from "../config/db.js";
 import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
-const readBearerToken = (authorization) => {
+const authUserSelect = {
+  id: true,
+  fullName: true,
+  email: true,
+  phoneNumber: true,
+  role: true,
+  status: true,
+  isVerified: true,
+  latitude: true,
+  longitude: true,
+  areaName: true,
+  searchRadiusKm: true,
+  createdAt: true,
+  updatedAt: true,
+};
+
+export const extractTokenFromRequest = (req) => {
+  if (req.cookies?.[env.COOKIE_NAME]) {
+    return req.cookies[env.COOKIE_NAME];
+  }
+
+  const authorization = req.headers.authorization;
   if (!authorization) {
-    throw new AppError("Authentication token is required", 401);
+    return null;
   }
 
   const parts = authorization.trim().split(/\s+/);
-
   if (parts.length !== 2 || parts[0] !== "Bearer" || !parts[1]) {
     throw new AppError(
       "Authorization header must use Bearer token format",
@@ -21,17 +41,7 @@ const readBearerToken = (authorization) => {
   return parts[1];
 };
 
-const readToken = (req) => {
-  if (req.cookies?.teksid_token) {
-    return req.cookies.teksid_token;
-  }
-
-  return readBearerToken(req.headers.authorization);
-};
-
-export const authenticate = asyncHandler(async (req, _res, next) => {
-  const token = readToken(req);
-
+export const verifyJwtAndLoadUser = async (token) => {
   let payload;
 
   try {
@@ -52,15 +62,63 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
     throw new AppError("Authentication token payload is invalid", 401);
   }
 
-  const account = await authRepository.findAccountByIdAndRole(
-    payload.sub,
-    payload.role,
-  );
+  const account = await prisma.user.findUnique({
+    where: { id: payload.sub },
+    select: authUserSelect,
+  });
 
-  if (!account ) {
+  if (!account) {
     throw new AppError("Authenticated account is unavailable", 401);
   }
 
-  req.user = { ...account, role: payload.role };
+  if (account.status === "SUSPENDED") {
+    throw new AppError(
+      "Your account has been suspended. Please contact an administrator.",
+      403,
+    );
+  }
+
+  return account;
+};
+
+export const authenticate = asyncHandler(async (req, _res, next) => {
+  const token = extractTokenFromRequest(req);
+  if (!token) {
+    throw new AppError("Authentication token is required", 401);
+  }
+
+  req.user = await verifyJwtAndLoadUser(token);
   next();
 });
+
+export const optionalAuthenticate = asyncHandler(async (req, _res, next) => {
+  try {
+    const token = extractTokenFromRequest(req);
+    if (token) {
+      req.user = await verifyJwtAndLoadUser(token);
+    }
+  } catch {
+    req.user = undefined;
+  }
+
+  next();
+});
+
+export const requireVerified = (req, _res, next) => {
+  if (!req.user) {
+    next(new AppError("Authentication is required", 401));
+    return;
+  }
+
+  if (!req.user.isVerified) {
+    next(
+      new AppError(
+        "Account verification (OTP) is required before accessing this feature",
+        403,
+      ),
+    );
+    return;
+  }
+
+  next();
+};

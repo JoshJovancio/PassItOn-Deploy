@@ -1,0 +1,64 @@
+model Notification {
+  id                   String           @id @default(uuid()) @db.Uuid
+  userId               String           @db.Uuid
+  type                 NotificationType
+  title                String
+  body                 String           @db.Text
+  relatedTransactionId String?          @db.Uuid
+  isRead               Boolean          @default(false)
+  createdAt            DateTime         @default(now())
+
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  relatedTransaction Transaction? @relation(fields: [relatedTransactionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model Report {
+  id                String            @id @default(uuid()) @db.Uuid
+  reporterId        String            @db.Uuid
+  reportedUserId    String?           @db.Uuid
+  reportedListingId String?           @db.Uuid
+  category          ReportCategory
+  explanation       String            @db.Text
+  status            ReportStatus      @default(PENDING)
+  resolvedById      String?           @db.Uuid
+  resolutionAction  ModerationAction?
+  resolutionNote    String?           @db.Text
+  resolvedAt        DateTime?
+  createdAt         DateTime          @default(now())
+
+  reporter        User     @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  reportedUser    User?    @relation("ReportReportedUser", fields: [reportedUserId], references: [id], onDelete: Restrict)
+  reportedListing Listing? @relation(fields: [reportedListingId], references: [id], onDelete: Restrict)
+  resolvedBy      User?    @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @db.Uuid
+  action     String
+  targetType String
+  targetId   String   @db.Uuid
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
+}
+
+model SystemErrorLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  statusCode Int
+  method     String
+  path       String
+  message    String   @db.Text
+  stackTrace String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
