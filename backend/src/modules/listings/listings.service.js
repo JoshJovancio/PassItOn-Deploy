@@ -2,6 +2,7 @@ import { listingsRepository } from "./listings.repository.js";
 import {
   calculateHaversineDistanceKm,
   getBoundingBox,
+  reverseGeocodeAreaName,
   toListingDto,
 } from "../../services/geoService.js";
 import { storageService } from "../../services/storageService.js";
@@ -201,7 +202,17 @@ export const listingsService = {
 
     const latitude = payload.latitude ?? user.latitude;
     const longitude = payload.longitude ?? user.longitude;
-    const areaName = payload.areaName ?? user.areaName;
+    let areaName = payload.areaName ?? user.areaName;
+
+    if (
+      !areaName &&
+      latitude !== null &&
+      latitude !== undefined &&
+      longitude !== null &&
+      longitude !== undefined
+    ) {
+      areaName = await reverseGeocodeAreaName(latitude, longitude);
+    }
 
     if (
       latitude === null ||

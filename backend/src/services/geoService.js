@@ -1,3 +1,5 @@
+import { env } from "../config/env.js";
+
 const EARTH_RADIUS_KM = 6371;
 
 const toRadians = (degrees) => (degrees * Math.PI) / 180;
@@ -33,6 +35,69 @@ export const getBoundingBox = (lat, lon, radiusKm) => {
     minLng: Math.max(-180, lon - lonDelta),
     maxLng: Math.min(180, lon + lonDelta),
   };
+};
+
+/**
+ * Extract ONLY an approximate area name (sublocality / locality / regency / province)
+ * from Google Maps Geocoding results — never street numbers or exact street addresses.
+ */
+export const extractApproximateAreaFromGeocodeResults = (results = []) => {
+  if (!Array.isArray(results) || results.length === 0) return null;
+
+  const preferredTypes = [
+    "sublocality_level_1",
+    "sublocality",
+    "locality",
+    "administrative_area_level_2",
+    "administrative_area_level_1",
+  ];
+
+  const collected = [];
+  for (const result of results) {
+    const components = result?.address_components ?? [];
+    for (const type of preferredTypes) {
+      const match = components.find((c) => c.types?.includes(type));
+      if (match?.long_name && !collected.includes(match.long_name)) {
+        collected.push(match.long_name);
+      }
+      if (collected.length >= 2) break;
+    }
+    if (collected.length >= 2) break;
+  }
+
+  return collected.length > 0 ? collected.join(", ") : null;
+};
+
+/**
+ * Reverse-geocode coordinates into an approximate public area name via Google Maps Platform.
+ * Returns null gracefully if API key is unset, in test mode, or if the API call fails.
+ */
+export const reverseGeocodeAreaName = async (latitude, longitude) => {
+  if (!env.GOOGLE_MAPS_API_KEY || env.NODE_ENV === "test") {
+    return null;
+  }
+
+  try {
+    const params = new URLSearchParams({
+      latlng: `${latitude},${longitude}`,
+      key: env.GOOGLE_MAPS_API_KEY,
+      result_type:
+        "sublocality|locality|administrative_area_level_2|administrative_area_level_1",
+    });
+
+    const response = await fetch(
+      `https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`,
+      { signal: AbortSignal.timeout(3000) },
+    );
+
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data.status !== "OK") return null;
+
+    return extractApproximateAreaFromGeocodeResults(data.results);
+  } catch {
+    return null;
+  }
 };
 
 const toNumberOrNull = (val) => {

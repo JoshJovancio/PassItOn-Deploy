@@ -1,4 +1,5 @@
 import { usersRepository } from "./users.repository.js";
+import { reverseGeocodeAreaName } from "../../services/geoService.js";
 import { AppError } from "../../utils/AppError.js";
 
 export const usersService = {
@@ -27,10 +28,13 @@ export const usersService = {
   },
 
   async updateLocation(userId, { latitude, longitude, areaName, searchRadiusKm }) {
+    const resolvedAreaName =
+      areaName ?? (await reverseGeocodeAreaName(latitude, longitude)) ?? undefined;
+
     const updateData = {
       latitude,
       longitude,
-      ...(areaName !== undefined ? { areaName } : {}),
+      ...(resolvedAreaName !== undefined ? { areaName: resolvedAreaName } : {}),
       ...(searchRadiusKm !== undefined ? { searchRadiusKm } : {}),
     };
 
