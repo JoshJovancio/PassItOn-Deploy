@@ -37,6 +37,8 @@ const swaggerOptions = {
     "./src/app.js",
     "./src/modules/auth/auth.routes.js",
     "./src/modules/users/users.routes.js",
+    "./src/modules/categories/categories.routes.js",
+    "./src/modules/listings/listings.routes.js",
   ],
 };
 

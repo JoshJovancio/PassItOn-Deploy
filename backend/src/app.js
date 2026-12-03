@@ -8,6 +8,8 @@ import { env } from "./config/env.js";
 import { createSwaggerSpecs } from "./config/swagger.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
+import categoriesRoutes from "./modules/categories/categories.routes.js";
+import listingsRoutes from "./modules/listings/listings.routes.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.js";
 import { sendSuccess } from "./utils/apiResponse.js";
@@ -62,6 +64,8 @@ if (env.NODE_ENV !== "production") {
 // API v1 routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", usersRoutes);
+app.use("/api/v1/categories", categoriesRoutes);
+app.use("/api/v1/listings", listingsRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
