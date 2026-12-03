@@ -13,6 +13,8 @@ import categoriesRoutes from "./modules/categories/categories.routes.js";
 import listingsRoutes from "./modules/listings/listings.routes.js";
 import transactionsRoutes from "./modules/transactions/transactions.routes.js";
 import notificationsRoutes from "./modules/notifications/notifications.routes.js";
+import moderationRoutes from "./modules/moderation/moderation.routes.js";
+import adminRoutes from "./modules/admin/admin.routes.js";
 
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.js";
@@ -75,6 +77,8 @@ app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/listings", listingsRoutes);
 app.use("/api/v1/transactions", transactionsRoutes);
 app.use("/api/v1/notifications", notificationsRoutes);
+app.use("/api/v1/moderation", moderationRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
