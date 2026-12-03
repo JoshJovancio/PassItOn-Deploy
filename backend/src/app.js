@@ -6,10 +6,13 @@ import swaggerUi from "swagger-ui-express";
 import { corsOptions } from "./config/cors.js";
 import { env } from "./config/env.js";
 import { createSwaggerSpecs } from "./config/swagger.js";
+
 import authRoutes from "./modules/auth/auth.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
 import listingsRoutes from "./modules/listings/listings.routes.js";
+import transactionsRoutes from "./modules/transactions/transactions.routes.js";
+
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.js";
 import { sendSuccess } from "./utils/apiResponse.js";
@@ -23,7 +26,10 @@ app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
 // Local dev static serving for uploaded images until Cloudflare R2 is configured
-app.use("/uploads", express.static(path.resolve(process.cwd(), env.UPLOAD_DIR)));
+app.use(
+  "/uploads",
+  express.static(path.resolve(process.cwd(), env.UPLOAD_DIR)),
+);
 
 /**
  * @swagger
@@ -66,6 +72,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/listings", listingsRoutes);
+app.use("/api/v1/transactions", transactionsRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
