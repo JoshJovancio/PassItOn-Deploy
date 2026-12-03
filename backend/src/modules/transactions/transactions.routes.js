@@ -22,6 +22,10 @@ import {
   authenticate,
   requireVerified,
 } from "../../middlewares/authMiddleware.js";
+import {
+  getTransactionMessages,
+  validateListMessagesQuery,
+} from "../chat/chat.controller.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 
 const router = Router();
@@ -388,6 +392,47 @@ router.post(
   validateTransactionIdParam,
   validateTransactionCancel,
   asyncHandler(cancelOrDisputeTransaction),
+);
+
+/**
+ * @swagger
+ * /api/v1/transactions/{id}/messages:
+ *   get:
+ *     summary: Fetch paginated Transaction Room conversation history (participants only)
+ *     tags: [Transactions]
+ *     security:
+ *       - cookieAuth: []
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *     responses:
+ *       200:
+ *         description: Transaction Room messages retrieved
+ *       403:
+ *         description: Not a participant or room not yet opened
+ *       404:
+ *         description: Transaction not found
+ */
+router.get(
+  "/:id/messages",
+  validateTransactionIdParam,
+  validateListMessagesQuery,
+  asyncHandler(getTransactionMessages),
 );
 
 export default router;

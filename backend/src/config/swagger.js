@@ -40,6 +40,7 @@ const swaggerOptions = {
     "./src/modules/categories/categories.routes.js",
     "./src/modules/listings/listings.routes.js",
     "./src/modules/transactions/transactions.routes.js",
+    "./src/modules/notifications/notifications.routes.js",
   ],
 };
 
