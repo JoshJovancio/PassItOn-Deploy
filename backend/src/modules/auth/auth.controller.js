@@ -1,25 +1,28 @@
+import { env } from "../../config/env.js";
 import { authService } from "./auth.service.js";
 import { sendSuccess } from "../../utils/apiResponse.js";
 
 const authCookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  secure: env.NODE_ENV === "production",
+  sameSite: env.NODE_ENV === "production" ? "none" : "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: "/",
 };
 
 const sendAuthenticatedResponse = (
   res,
-  { statusCode = 200, message, data },
+  { statusCode = 200, message, data, extraData = {} },
 ) => {
-  res.cookie("passiton_token", data.token, authCookieOptions);
+  res.cookie(env.COOKIE_NAME, data.token, authCookieOptions);
 
   return sendSuccess(res, {
     statusCode,
     message,
     data: {
       user: data.user,
+      token: data.token,
+      ...extraData,
     },
   });
 };
@@ -29,8 +32,9 @@ export const register = async (req, res) => {
 
   return sendAuthenticatedResponse(res, {
     statusCode: 201,
-    message: "Registration successful",
+    message: "Registration successful. Please verify the 6-digit OTP sent to your email.",
     data,
+    extraData: { otpExpiresAt: data.otpExpiresAt },
   });
 };
 
@@ -43,34 +47,42 @@ export const login = async (req, res) => {
   });
 };
 
-export const adminLogin = async (req, res) => {
-  const data = await authService.adminLogin(req.validatedBody);
+export const verifyOtp = async (req, res) => {
+  const data = await authService.verifyOtp({
+    authenticatedUser: req.user,
+    ...req.validatedBody,
+  });
 
   return sendAuthenticatedResponse(res, {
-    message: "Admin login successful",
+    message: data.alreadyVerified
+      ? "Account is already verified"
+      : "Account verified successfully",
     data,
   });
 };
 
-export const managerLogin = async (req, res) => {
-  const data = await authService.managerLogin(req.validatedBody);
+export const resendOtp = async (req, res) => {
+  const data = await authService.resendOtp({
+    authenticatedUser: req.user,
+    ...req.validatedBody,
+  });
 
-  return sendAuthenticatedResponse(res, {
-    message: "Manager login successful",
+  return sendSuccess(res, {
+    message: "A new 6-digit OTP has been sent to your email",
     data,
   });
 };
 
 export const logout = async (_req, res) => {
-  res.clearCookie("passiton_token", {
+  res.clearCookie(env.COOKIE_NAME, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: env.NODE_ENV === "production",
+    sameSite: env.NODE_ENV === "production" ? "none" : "lax",
     path: "/",
   });
 
-  sendSuccess(res, {
-    message: "Logout successful.",
+  return sendSuccess(res, {
+    message: "Logout successful",
   });
 };
 
@@ -79,15 +91,3 @@ export const getCurrentUser = async (req, res) =>
     message: "Current user retrieved",
     data: { user: authService.getProfile(req.user) },
   });
-
-export const changeManagerPassword = async (req, res) => {
-  const data = await authService.changeManagerPassword(
-    req.user,
-    req.validatedBody,
-  );
-
-  return sendSuccess(res, {
-    message: "Temporary password changed successfully",
-    data,
-  });
-};

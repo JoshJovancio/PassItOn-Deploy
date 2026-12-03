@@ -33,8 +33,6 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
-  ADMIN_SEED_EMAIL: z.string().email().default("admin@passiton.local"),
-  ADMIN_SEED_PASSWORD: z.string().min(8).default("Admin1234"),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,5 +1,4 @@
 import { prisma, disconnectDB } from "../src/config/db.js";
-import { env } from "../src/config/env.js";
 import { hashPassword } from "../src/utils/hashPassword.js";
 
 const DEFAULT_CATEGORIES = [
@@ -12,6 +11,42 @@ const DEFAULT_CATEGORIES = [
   { name: "Kitchen & Appliances", slug: "kitchen-appliances" },
   { name: "Hobby & Games", slug: "hobby-games" },
   { name: "Other", slug: "other" },
+];
+
+const SEED_USERS = [
+  {
+    fullName: "PassItOn Administrator",
+    email: "admin@gmail.com",
+    phoneNumber: "+628110000001",
+    password: "Password123",
+    role: "ADMIN",
+    areaName: "Yogyakarta",
+    latitude: -7.7956,
+    longitude: 110.3695,
+    searchRadiusKm: 10,
+  },
+  {
+    fullName: "PassItOn Operator",
+    email: "operator@gmail.com",
+    phoneNumber: "+628110000002",
+    password: "Password123",
+    role: "OPERATOR",
+    areaName: "Sleman, Yogyakarta",
+    latitude: -7.7695,
+    longitude: 110.3776,
+    searchRadiusKm: 10,
+  },
+  {
+    fullName: "PassItOn Member",
+    email: "member@gmail.com",
+    phoneNumber: "+628110000003",
+    password: "Password123",
+    role: "MEMBER",
+    areaName: "Bulaksumur, Yogyakarta",
+    latitude: -7.7713,
+    longitude: 110.3775,
+    searchRadiusKm: 5,
+  },
 ];
 
 async function seed() {
@@ -27,26 +62,30 @@ async function seed() {
     });
   }
 
-  const passwordHash = await hashPassword(env.ADMIN_SEED_PASSWORD);
+  for (const user of SEED_USERS) {
+    const passwordHash = await hashPassword(user.password);
 
-  await prisma.user.upsert({
-    where: { email: env.ADMIN_SEED_EMAIL },
-    update: {},
-    create: {
-      fullName: "PassItOn Administrator",
-      email: env.ADMIN_SEED_EMAIL,
-      phoneNumber: "+628000000000",
-      passwordHash,
-      role: "ADMIN",
-      status: "ACTIVE",
-      isVerified: true,
-      areaName: "Yogyakarta",
-      searchRadiusKm: 10,
-    },
-  });
+    await prisma.user.upsert({
+      where: { email: user.email },
+      update: {},
+      create: {
+        fullName: user.fullName,
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        passwordHash,
+        role: user.role,
+        status: "ACTIVE",
+        isVerified: true,
+        areaName: user.areaName,
+        latitude: user.latitude,
+        longitude: user.longitude,
+        searchRadiusKm: user.searchRadiusKm,
+      },
+    });
+  }
 
   console.log(
-    `Seeded ${DEFAULT_CATEGORIES.length} categories and admin account (${env.ADMIN_SEED_EMAIL})`,
+    `Seeded ${DEFAULT_CATEGORIES.length} categories and ${SEED_USERS.length} users (ADMIN, OPERATOR, MEMBER).`,
   );
 }
 
