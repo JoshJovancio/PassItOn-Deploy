@@ -1,0 +1,5 @@
+enum Role {
+  Moderator @map("MODERATOR")
+  Administrator   @map("ADMINISTRATOR")
+  User    @map("USER")
+}
