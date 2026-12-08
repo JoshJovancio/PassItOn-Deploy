@@ -3,7 +3,14 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, ImagePlus, LocateFixed, X } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ImagePlus,
+  LocateFixed,
+  MapPin,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
   Button,
@@ -50,7 +57,7 @@ export function ListingFormView({ listingId }: { listingId?: string }) {
   const [maxRentalDays, setMaxRentalDays] = useState("7");
   const [desiredExchangeInfo, setDesiredExchangeInfo] = useState("");
   const [description, setDescription] = useState("");
-  const [areaName, setAreaName] = useState(user?.areaName ?? "");
+  const [savedListingArea, setSavedListingArea] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     null,
   );
@@ -94,7 +101,7 @@ export function ListingFormView({ listingId }: { listingId?: string }) {
         );
         setDesiredExchangeInfo(item.desiredExchangeInfo ?? "");
         setDescription(item.description);
-        setAreaName(item.areaName ?? "");
+        setSavedListingArea(item.areaName ?? null);
         setExistingImageUrls(
           (item.images ?? [])
             .sort((a, b) => a.displayOrder - b.displayOrder)
@@ -219,7 +226,6 @@ export function ListingFormView({ listingId }: { listingId?: string }) {
           parsed.data.transactionType === "EXCHANGE"
             ? parsed.data.desiredExchangeInfo
             : undefined,
-        areaName: areaName.trim() || undefined,
         latitude: coords?.lat,
         longitude: coords?.lng,
         replaceImages: isEditMode && files.length > 0 ? replaceImages : undefined,
@@ -280,7 +286,7 @@ export function ListingFormView({ listingId }: { listingId?: string }) {
         {formError && (
           <div
             role="alert"
-            className="mb-5 rounded-xl border border-status-danger-line bg-status-danger-bg px-4 py-3 text-xs font-medium text-danger"
+            className="mb-5 rounded-xl border border-status-danger-line bg-status-danger-bg px-4 py-3 text-xs font-medium text-status-danger-ink"
           >
             {formError}
           </div>
@@ -498,27 +504,88 @@ export function ListingFormView({ listingId }: { listingId?: string }) {
               )}
             </div>
 
-            {/* Approximate Area & Geolocation */}
+            {/* Pickup Area (derived from profile location or current GPS so area & coordinates always match) */}
             <div className="sm:col-span-2">
-              <div className="flex flex-wrap items-end gap-2">
-                <Input
-                  wrapperClassName="flex-1 mb-0"
-                  label="Approximate neighbourhood / area"
-                  placeholder="e.g. Kotabaru, Yogyakarta"
-                  hint="Never enter your exact street address—only your neighbourhood name."
-                  value={areaName}
-                  onChange={(e) => setAreaName(e.target.value)}
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  isLoading={isLocating}
-                  onClick={handleCaptureGeolocation}
-                  className="mb-5"
-                >
-                  <LocateFixed className="h-3.5 w-3.5" />
-                  {coords ? "Location set ✓" : "Use current GPS"}
-                </Button>
+              <div className="rounded-2xl border border-line bg-surface/50 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-paper text-primary">
+                      {coords ? (
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div>
+                      <span className="block text-xs font-bold text-ink">
+                        Pickup neighbourhood
+                      </span>
+                      {coords ? (
+                        <p className="mt-0.5 text-xs text-ink">
+                          Using your current browser GPS for this item. The
+                          approximate neighbourhood will be auto-resolved when
+                          you save.
+                        </p>
+                      ) : savedListingArea || user?.areaName ? (
+                        <p className="mt-0.5 text-xs text-ink">
+                          Inheriting{" "}
+                          <strong className="text-primary">
+                            {savedListingArea ?? user?.areaName}
+                          </strong>{" "}
+                          from your saved location. Exact coordinates are never
+                          shown publicly.
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 text-xs text-status-pending-ink">
+                          No default neighbourhood calibrated yet. Capture your
+                          GPS below or set it in{" "}
+                          <Link
+                            href="/dashboard/profile"
+                            className="font-bold text-primary underline"
+                          >
+                            Profile &amp; location
+                          </Link>
+                          .
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      isLoading={isLocating}
+                      onClick={handleCaptureGeolocation}
+                    >
+                      <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+                      {coords
+                        ? "Recapture GPS"
+                        : "Use current GPS for this item"}
+                    </Button>
+                    {coords && (savedListingArea || user?.areaName) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCoords(null)}
+                      >
+                        Use profile area
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {!coords && (savedListingArea || user?.areaName) && (
+                  <p className="mt-2.5 text-[11px] text-muted">
+                    Want to change your default area?{" "}
+                    <Link
+                      href="/dashboard/profile"
+                      className="font-bold text-primary hover:underline"
+                    >
+                      Update Profile &amp; location
+                    </Link>
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -529,7 +596,6 @@ export function ListingFormView({ listingId }: { listingId?: string }) {
             </Link>
             <Button type="submit" isLoading={isSubmitting}>
               {isEditMode ? "Save changes" : "Publish listing"}
-              <ArrowUpRight className="h-4 w-4" />
             </Button>
           </div>
         </form>

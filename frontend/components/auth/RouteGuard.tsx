@@ -51,16 +51,16 @@ export function RouteGuard({
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return (
       <div className="mx-auto max-w-lg px-5 py-20 text-center">
-        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-red-50 text-danger">
-          <ShieldAlert className="h-7 w-7" />
+        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-status-danger-bg text-status-danger-ink">
+          <ShieldAlert className="h-7 w-7" aria-hidden="true" />
         </div>
-        <h1 className="font-serif text-3xl text-ink">403 — Access restricted</h1>
+        <h1 className="font-serif text-3xl text-ink">403: Access restricted</h1>
         <p className="mt-2 text-sm text-muted">
           You do not have permission to view this area.
         </p>
         <Link
           href="/"
-          className="mt-6 inline-flex rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white"
+          className="mt-6 inline-flex min-h-[44px] items-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white"
         >
           Back to home
         </Link>

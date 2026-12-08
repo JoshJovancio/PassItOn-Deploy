@@ -71,7 +71,7 @@ export function Eyebrow({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[1.7px] text-ink before:h-0.5 before:w-5 before:bg-line before:content-['']",
+        "inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-ink before:h-0.5 before:w-4 before:bg-line before:content-['']",
         className,
       )}
     >

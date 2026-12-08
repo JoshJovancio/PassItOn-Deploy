@@ -88,9 +88,9 @@ export function Modal({
           data-modal-close
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute right-4 top-3.5 grid h-8 w-8 place-items-center rounded-full bg-surface text-ink transition hover:opacity-85"
+          className="absolute right-3.5 top-3.5 grid h-11 w-11 place-items-center rounded-full bg-surface text-ink transition hover:opacity-85"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
         {title && (

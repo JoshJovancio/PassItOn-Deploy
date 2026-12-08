@@ -59,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               toast.variant === "success" &&
                 "border-primary bg-primary text-white",
               toast.variant === "error" &&
-                "border-status-danger-line bg-status-danger-bg text-danger",
+                "border-status-danger-line bg-status-danger-bg text-status-danger-ink",
               toast.variant === "info" && "border-ink bg-ink text-white",
             )}
           >

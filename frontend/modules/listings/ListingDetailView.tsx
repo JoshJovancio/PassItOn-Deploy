@@ -197,7 +197,10 @@ export function ListingDetailView({ listingId }: { listingId: string }) {
         <EmptyState
           icon={<Package className="h-6 w-6" />}
           title="Listing unavailable"
-          description={error ?? "We couldn't find that item—it may have been archived or removed."}
+          description={
+            error ??
+            "We couldn't find that item. It may have been archived or removed."
+          }
           action={
             <Link href="/browse">
               <Button variant="primary">Back to exploring</Button>
@@ -449,7 +452,7 @@ export function ListingDetailView({ listingId }: { listingId: string }) {
                     href="/post"
                     className="font-bold text-primary underline"
                   >
-                    List an item first →
+                    List an item first
                   </Link>
                 </div>
               ) : (

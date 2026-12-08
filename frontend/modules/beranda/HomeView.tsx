@@ -78,12 +78,12 @@ export function HomeView() {
   const topCategories = categories.slice(0, 6);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 pt-8 pb-16 lg:px-8">
+    <div className="mx-auto max-w-[1200px] px-4 pt-5 pb-12 sm:px-5 sm:pt-8 sm:pb-16 lg:px-8">
       {/* Hero Section */}
-      <section className="grid items-center gap-9 pt-4 pb-12 lg:grid-cols-[1.04fr_0.96fr]">
-        <div className="py-4">
+      <section className="grid items-center gap-7 pt-2 pb-10 sm:gap-9 sm:pt-4 sm:pb-12 lg:grid-cols-[1.04fr_0.96fr]">
+        <div className="py-2 sm:py-4">
           <Eyebrow>Your neighbourhood, a little closer</Eyebrow>
-          <h1 className="my-4 font-serif text-[clamp(40px,5vw,66px)] leading-[1.03] tracking-[-0.7px] text-ink">
+          <h1 className="my-4 font-serif text-[clamp(34px,5vw,64px)] leading-[1.05] tracking-[-0.6px] text-ink">
             Good things
             <br />
             deserve{" "}
@@ -91,28 +91,28 @@ export function HomeView() {
               another life.
             </span>
           </h1>
-          <p className="my-5 max-w-[430px] text-base text-ink/80">
+          <p className="my-5 max-w-[430px] text-[15px] text-ink/85 sm:text-base">
             Find pre-loved treasures, pass on things you no longer need, and
-            make your corner of the world feel a little more connected.
+            keep useful items circulating in your neighbourhood.
           </p>
 
           <div className="flex flex-wrap gap-2.5">
             <Link href="/browse">
               <Button variant="primary">
-                Explore nearby things
-                <ArrowUpRight className="h-4 w-4" />
+                Browse nearby items
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </Link>
             <Link href="/post">
               <Button variant="outline">
-                Pass something on
-                <Plus className="h-4 w-4" />
+                List an item
+                <Plus className="h-4 w-4" aria-hidden="true" />
               </Button>
             </Link>
           </div>
 
           <div className="mt-6 flex items-center gap-3 text-xs text-muted">
-            <div className="flex">
+            <div className="flex" aria-hidden="true">
               <span className="-mr-1.5 grid h-7 w-7 place-items-center rounded-full border-2 border-paper bg-surface text-[11px] font-bold text-ink">
                 M
               </span>
@@ -123,35 +123,29 @@ export function HomeView() {
                 N
               </span>
             </div>
-            <span>Little things, shared between neighbours.</span>
+            <span>Everyday items shared between local neighbours.</span>
           </div>
         </div>
 
         {/* Hero Visual Card */}
-        <div className="relative flex min-h-[340px] items-center justify-center overflow-hidden rounded-[38px] bg-surface p-6 sm:min-h-[380px]">
+        <div className="relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-[32px] bg-surface p-5 sm:min-h-[370px] sm:rounded-[38px] sm:p-6">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute h-[330px] w-[330px] rounded-full border border-line"
+            className="pointer-events-none absolute h-[320px] w-[320px] rounded-full border border-line"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute h-[250px] w-[250px] rounded-full border border-line"
+            className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-line"
           />
-          <span
-            aria-hidden="true"
-            className="absolute top-6 right-8 rotate-12 text-3xl text-accent-yellow"
-          >
-            ✳
-          </span>
 
-          <div className="absolute top-7 left-5 z-10 -rotate-3 rounded-2xl border border-line bg-paper px-4 py-3 text-xs font-bold shadow-card">
-            <b className="block text-base text-primary">Good finds</b>
-            Live around you ♡
+          <div className="absolute top-5 left-4 z-10 hidden -rotate-2 rounded-2xl border border-line bg-paper px-4 py-3 text-xs font-bold shadow-card sm:block">
+            <b className="block text-base text-primary">Nearby finds</b>
+            Sorted by distance
           </div>
 
-          <div className="relative z-[1] flex h-[280px] w-[76%] flex-col items-center justify-center rounded-[48%_48%_24px_24px] border border-line bg-paper/90 p-6 text-center shadow-card sm:h-[310px]">
-            <div className="mb-3 grid h-16 w-16 place-items-center rounded-3xl bg-surface text-primary">
-              <HeartHandshake className="h-8 w-8" />
+          <div className="relative z-[1] flex h-[250px] w-full max-w-[320px] flex-col items-center justify-center rounded-[44%_44%_24px_24px] border border-line bg-paper/95 p-6 text-center shadow-card sm:h-[300px]">
+            <div className="mb-3 grid h-14 w-14 place-items-center rounded-3xl bg-surface text-primary">
+              <HeartHandshake className="h-7 w-7" aria-hidden="true" />
             </div>
             <p className="font-serif text-2xl leading-snug text-ink">
               Buy, rent, swap,
@@ -163,9 +157,9 @@ export function HomeView() {
             </span>
           </div>
 
-          <div className="absolute right-4 bottom-6 z-10 rotate-3 rounded-2xl border border-line bg-paper px-4 py-3 text-xs font-bold shadow-card">
-            ♻ <b className="block text-base text-primary">Pass it on</b>
-            Keep good things going
+          <div className="absolute right-4 bottom-5 z-10 hidden rotate-2 rounded-2xl border border-line bg-paper px-4 py-3 text-xs font-bold shadow-card sm:block">
+            <b className="block text-base text-primary">Pass it on</b>
+            Safe public handoffs
           </div>
         </div>
       </section>
@@ -183,7 +177,7 @@ export function HomeView() {
             href="/browse"
             className="text-[13px] font-bold text-primary hover:underline"
           >
-            All categories ↗
+            All categories
           </Link>
         </div>
 
@@ -251,7 +245,7 @@ export function HomeView() {
             href="/browse"
             className="text-[13px] font-bold text-primary hover:underline"
           >
-            See everything ↗
+            See all listings
           </Link>
         </div>
 
@@ -306,7 +300,7 @@ export function HomeView() {
             </h3>
             <p className="text-[13px] text-muted">
               Browse things nearby, from everyday essentials to unexpected
-              favourites—filtered by condition, type, and radius.
+              favourites, filtered by condition, type, and radius.
             </p>
           </article>
 
@@ -341,9 +335,8 @@ export function HomeView() {
       {/* Privacy Notice */}
       <div className="rounded-[13px] border border-line bg-surface px-4 py-3.5 text-xs text-ink">
         <strong className="text-primary">Neighbourhood first.</strong> PassItOn
-        shows approximate distance and area—never anyone&apos;s exact home
-        address or raw coordinates. Always arrange handoffs thoughtfully in
-        public places.
+        shows approximate distance and area, never anyone&apos;s exact home
+        address or raw coordinates. Always arrange handoffs in public places.
       </div>
     </div>
   );

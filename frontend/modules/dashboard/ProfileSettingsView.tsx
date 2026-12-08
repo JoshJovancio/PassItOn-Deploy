@@ -239,7 +239,7 @@ export function ProfileSettingsView() {
         </h3>
         <p className="mt-1 mb-4 text-xs text-muted">
           Your coordinates power Haversine distance sorting. Other members see
-          your approximate neighbourhood name and distance only—never raw
+          your approximate neighbourhood name and distance only, never raw
           coordinates.
         </p>
 

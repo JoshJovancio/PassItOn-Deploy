@@ -115,7 +115,7 @@ export function DashboardOverviewView() {
             href="/dashboard/transactions"
             className="text-xs font-bold text-primary hover:underline"
           >
-            See all ↗
+            See all
           </Link>
         }
       >
@@ -158,7 +158,7 @@ export function DashboardOverviewView() {
             href="/dashboard/transactions"
             className="text-xs font-bold text-primary hover:underline"
           >
-            View all ↗
+            View all
           </Link>
         }
       >

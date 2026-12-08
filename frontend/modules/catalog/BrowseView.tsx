@@ -106,16 +106,16 @@ function BrowseInner({
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 pt-9 pb-16 lg:px-8">
+    <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-14 sm:px-5 sm:pt-9 sm:pb-16 lg:px-8">
       {/* Page Title */}
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div>
           <Eyebrow>Find your next favourite</Eyebrow>
-          <h1 className="mt-2.5 font-serif text-[clamp(34px,4vw,43px)] leading-tight text-ink">
+          <h1 className="mt-2 font-serif text-[clamp(28px,4vw,42px)] leading-tight text-ink">
             Explore nearby.
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Good things are closer than you think. ♡
+            Browse active listings shared by neighbours around your area.
           </p>
         </div>
 
@@ -230,7 +230,7 @@ function BrowseInner({
           {error && (
             <div
               role="alert"
-              className="mb-5 rounded-xl border border-status-danger-line bg-status-danger-bg px-4 py-3 text-xs font-medium text-danger"
+              className="mb-5 rounded-xl border border-status-danger-line bg-status-danger-bg px-4 py-3 text-xs font-medium text-status-danger-ink"
             >
               {error}
             </div>
