@@ -96,6 +96,9 @@ export function Header() {
           <Link href="/browse" className="transition hover:text-primary">
             Explore
           </Link>
+          <Link href="/about" className="transition hover:text-primary">
+            About
+          </Link>
           <Link
             href="/post"
             className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-white transition hover:opacity-95"
@@ -206,6 +209,13 @@ export function Header() {
               className="py-1"
             >
               Explore
+            </Link>
+            <Link
+              href="/about"
+              onClick={() => setMobileOpen(false)}
+              className="py-1"
+            >
+              About
             </Link>
             <Link
               href="/post"
