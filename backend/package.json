@@ -7,10 +7,14 @@
   "scripts": {
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
     "test:unit": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js tests/unit",
+    "build": "npx prisma generate --config prisma7.config.ts",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "seed": "node prisma/seed.js",
     "seed:demo": "node prisma/seed-demo.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   },
   "keywords": [],
   "author": "",
