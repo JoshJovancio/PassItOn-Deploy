@@ -44,12 +44,13 @@ export function MyListingsView() {
     try {
       await listingsApi.remove(deleteTarget.id);
       invalidateCache("listings");
+      invalidateCache("transactions");
       invalidateCache("dashboard");
-      showToast(`"${deleteTarget.title}" archived.`, "info");
+      showToast(`"${deleteTarget.title}" deleted.`, "info");
       setDeleteTarget(null);
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : "Failed to archive listing",
+        err instanceof Error ? err.message : "Failed to delete listing",
         "error",
       );
     } finally {
@@ -70,7 +71,7 @@ export function MyListingsView() {
       }
     >
       {error && (
-        <div className="mb-4 rounded-xl border border-status-danger-line bg-status-danger-bg px-3.5 py-2.5 text-xs font-medium text-danger">
+        <div className="mb-4 rounded-xl border border-status-danger-line bg-status-danger-bg px-3.5 py-2.5 text-xs font-medium text-status-danger-ink">
           {error}
         </div>
       )}
@@ -141,19 +142,19 @@ export function MyListingsView() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link href={`/listings/${item.id}/edit`}>
                     <Button variant="outline" size="sm">
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       Edit
                     </Button>
                   </Link>
-                  {item.status !== "ARCHIVED" &&
+                  {item.status !== "RESERVED" &&
                     item.status !== "REMOVED_BY_MOD" && (
                       <Button
                         variant="danger"
                         size="sm"
                         onClick={() => setDeleteTarget(item)}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Archive
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Delete
                       </Button>
                     )}
                 </div>
@@ -166,29 +167,31 @@ export function MyListingsView() {
       <Modal
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        title="Archive this listing?"
+        title="Delete this listing?"
         description={
           deleteTarget
-            ? `"${deleteTarget.title}" will be hidden from public search and marked as archived.`
+            ? `"${deleteTarget.title}" will be removed from public search and your shelf.`
             : undefined
         }
         footer={
           <>
             <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-              Keep active
+              Cancel
             </Button>
             <Button
               variant="danger"
               isLoading={isDeleting}
               onClick={handleConfirmDelete}
             >
-              Archive listing
+              Delete listing
             </Button>
           </>
         }
       >
         <p className="text-xs text-muted">
-          Existing completed transaction history will remain intact.
+          Any pending requests on this listing will be automatically declined
+          and requesters notified. Past completed transaction history remains
+          preserved.
         </p>
       </Modal>
     </Panel>

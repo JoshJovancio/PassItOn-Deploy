@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button, Eyebrow, Input, useToast } from "@/components/ui";
 import { authApi } from "@/lib/api/auth";
@@ -79,18 +78,17 @@ export function LoginView() {
           </div>
 
           <div className="my-6">
-            <div className="mb-4 text-4xl text-ink">✿ ♡ ✳</div>
             <h2 className="font-serif text-3xl leading-tight text-ink md:text-4xl">
               Good things are better when they&apos;re shared.
             </h2>
-            <p className="mt-3 text-[13px] text-ink/80">
-              A local little marketplace for the things you love, and the
-              neighbours who&apos;ll love them next.
+            <p className="mt-3 text-[13px] text-ink/85">
+              A local marketplace for the things you have outgrown and the
+              neighbours who will use them next.
             </p>
           </div>
 
-          <span className="text-xs font-medium text-ink/80">
-            Neighbourhood first. Always. ♡
+          <span className="text-xs font-medium text-ink/85">
+            Neighbourhood first. Always.
           </span>
         </div>
 
@@ -107,7 +105,7 @@ export function LoginView() {
           {formError && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-status-danger-line bg-status-danger-bg px-3.5 py-2.5 text-xs font-medium text-danger"
+              className="mb-4 rounded-xl border border-status-danger-line bg-status-danger-bg px-3.5 py-2.5 text-xs font-medium text-status-danger-ink"
             >
               {formError}
             </div>
@@ -142,7 +140,6 @@ export function LoginView() {
               className="mt-2 w-full"
             >
               Log in
-              <ArrowUpRight className="h-4 w-4" />
             </Button>
           </form>
 

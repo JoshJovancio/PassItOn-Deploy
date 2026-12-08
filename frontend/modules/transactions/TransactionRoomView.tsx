@@ -92,11 +92,24 @@ export function TransactionRoomView({
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesScrollRef = useRef<HTMLDivElement | null>(null);
+  const hasHydratedScrollRef = useRef(false);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+    const container = messagesScrollRef.current;
+    if (!container || messages.length === 0) return;
+
+    // Scroll only the inner chat container so incoming replies never jump window scroll
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    const latestMessage = messages[messages.length - 1];
+    const sentByMe = latestMessage?.senderId === user?.id;
+
+    if (!hasHydratedScrollRef.current || sentByMe || distanceFromBottom < 140) {
+      container.scrollTop = container.scrollHeight;
+      hasHydratedScrollRef.current = true;
+    }
+  }, [messages, user?.id]);
 
   const effectiveStatus = roomStatus ?? transaction?.status ?? "ACCEPTED";
   const isClosed =
@@ -132,7 +145,7 @@ export function TransactionRoomView({
       setDraft("");
     } else {
       showToast(
-        "Waiting for live room connection—try sending again in a moment.",
+        "Waiting for live room connection. Try sending again in a moment.",
         "error",
       );
     }
@@ -158,7 +171,7 @@ export function TransactionRoomView({
       setMeetingModalOpen(false);
       showToast(
         lockMeeting
-          ? "Meeting schedule locked! Status updated to In Meeting."
+          ? "Meeting schedule locked. Status updated to In Meeting."
           : "Meeting proposal updated.",
         "success",
       );
@@ -181,8 +194,8 @@ export function TransactionRoomView({
       await refetchTransaction();
       showToast(
         res.transaction.status === "COMPLETED"
-          ? "Handoff completed by both neighbours!"
-          : "Confirmed! Waiting for the other neighbour (or 48h auto-complete).",
+          ? "Handoff completed by both neighbours."
+          : "Confirmed. Waiting for the other neighbour (or 48h auto-complete).",
         "success",
       );
     } catch (err) {
@@ -230,7 +243,7 @@ export function TransactionRoomView({
 
   if (txLoading) {
     return (
-      <div className="mx-auto max-w-[1200px] px-5 py-10 lg:px-8">
+      <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-5 lg:px-8">
         <Skeleton className="h-[520px] w-full rounded-3xl" />
       </div>
     );
@@ -238,7 +251,7 @@ export function TransactionRoomView({
 
   if (txError || !transaction) {
     return (
-      <div className="mx-auto max-w-[1200px] px-5 py-14 lg:px-8">
+      <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-5 lg:px-8">
         <EmptyState
           title="Transaction Room unavailable"
           description={
@@ -266,19 +279,19 @@ export function TransactionRoomView({
     : Boolean(transaction.requesterConfirmedAt);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 pt-8 pb-16 lg:px-8">
+    <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-14 sm:px-5 lg:px-8">
       <Link
         href="/dashboard/transactions"
-        className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary hover:underline"
+        className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-bold text-primary hover:underline"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to transactions
       </Link>
 
-      <div className="mt-4 mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mt-2 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Eyebrow>A little space to work it out</Eyebrow>
-          <h1 className="mt-2 font-serif text-[clamp(30px,4vw,42px)] leading-tight text-ink">
+          <Eyebrow>Private handoff coordination</Eyebrow>
+          <h1 className="mt-2 font-serif text-[clamp(28px,4vw,40px)] leading-tight text-ink">
             Transaction room
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -289,10 +302,10 @@ export function TransactionRoomView({
         <StatusPill status={effectiveStatus} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_315px]">
-        {/* Chat Panel */}
-        <section className="flex min-h-[520px] flex-col overflow-hidden rounded-[18px] border border-line bg-paper">
-          <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+      <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Chat Panel: fills full column height so messages stretch cleanly to the compose bar */}
+        <section className="flex min-h-[540px] max-h-[82dvh] flex-col overflow-hidden rounded-[18px] border border-line bg-paper lg:max-h-none">
+          <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
             <Avatar name={counterparty?.fullName} size="md" />
             <div className="min-w-0 flex-1">
               <strong className="block truncate text-[13px] text-ink">
@@ -302,21 +315,34 @@ export function TransactionRoomView({
                 PassItOn neighbour · Private room for participants only
               </small>
             </div>
-            <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-bold text-ink">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-bold text-ink">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${
+                  isClosed
+                    ? "bg-muted"
+                    : connectionState === "connected"
+                      ? "bg-primary"
+                      : "bg-accent-yellow"
+                }`}
+              />
               {isClosed
                 ? "Read-only"
                 : connectionState === "connected"
-                  ? "● Live"
+                  ? "Live"
                   : connectionState === "reconnecting"
                     ? "Reconnecting..."
                     : "Connecting..."}
             </span>
           </div>
 
-          {/* Messages */}
-          <div className="flex max-h-[460px] flex-1 flex-col gap-3 overflow-y-auto bg-surface p-5">
-            <div className="text-center text-[10px] font-bold uppercase tracking-wider text-muted">
-              Private Handoff Chat · Keep it kind ♡
+          {/* Scrollable Messages Area */}
+          <div
+            ref={messagesScrollRef}
+            className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-surface p-4 sm:p-5"
+          >
+            <div className="text-center text-[11px] font-semibold text-ink/75">
+              Private handoff chat between participants
             </div>
 
             {messagesLoading ? (
@@ -325,8 +351,10 @@ export function TransactionRoomView({
                 <Skeleton className="ml-auto h-12 w-1/2 rounded-2xl bg-paper/70" />
               </div>
             ) : messages.length === 0 ? (
-              <p className="my-auto text-center text-xs text-muted">
-                No messages yet. Say hello to {counterparty?.fullName ?? "your neighbour"} to propose a public meeting spot!
+              <p className="my-auto text-center text-xs text-ink/80">
+                No messages yet. Say hello to{" "}
+                {counterparty?.fullName ?? "your neighbour"} to propose a public
+                meeting spot.
               </p>
             ) : (
               messages.map((msg) => (
@@ -337,36 +365,38 @@ export function TransactionRoomView({
                 />
               ))
             )}
-            <div ref={messagesEndRef} />
           </div>
 
           {/* Compose Bar */}
           {isClosed ? (
-            <div className="flex items-center justify-center gap-2 border-t border-line bg-paper px-4 py-3.5 text-xs font-semibold text-muted">
-              <Lock className="h-3.5 w-3.5" />
+            <div className="flex shrink-0 items-center justify-center gap-2 border-t border-line bg-paper px-4 py-3.5 text-xs font-semibold text-muted">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               This Transaction Room is permanently closed and read-only.
             </div>
           ) : (
             <form
               onSubmit={handleSendChat}
-              className="flex items-center gap-2 border-t border-line bg-paper p-3"
+              className="flex shrink-0 items-center gap-2 border-t border-line bg-paper p-3"
             >
+              <label htmlFor="room-chat-input" className="sr-only">
+                Write a message
+              </label>
               <input
+                id="room-chat-input"
                 type="text"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 maxLength={2000}
-                placeholder="Write a friendly message..."
-                aria-label="Message"
-                className="min-w-0 flex-1 rounded-full border border-line bg-paper px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none"
+                placeholder="Write a message..."
+                className="min-h-[44px] min-w-0 flex-1 rounded-full border border-line bg-paper px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!draft.trim()}
                 aria-label="Send message"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-white transition hover:opacity-95 active:scale-95 disabled:opacity-50"
               >
-                <Send className="h-4 w-4" />
+                <Send className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
           )}
@@ -380,17 +410,19 @@ export function TransactionRoomView({
               <img
                 src={coverUrl}
                 alt={listing?.title ?? "Listing"}
+                width={320}
+                height={237}
                 className="h-full w-full object-cover"
               />
             ) : (
               <div className="grid h-full w-full place-items-center text-primary/60">
-                <Package className="h-8 w-8" />
+                <Package className="h-8 w-8" aria-hidden="true" />
               </div>
             )}
           </div>
 
-          <Eyebrow>The thing you&apos;re passing on</Eyebrow>
-          <h3 className="mt-1.5 text-base font-bold text-ink">
+          <Eyebrow>Item details</Eyebrow>
+          <h2 className="mt-1.5 font-sans text-base font-bold text-ink">
             {listing ? (
               <Link
                 href={`/listings/${listing.id}`}
@@ -401,7 +433,7 @@ export function TransactionRoomView({
             ) : (
               "Listing item"
             )}
-          </h3>
+          </h2>
           {priceMeta.primary && (
             <div className="mb-3 text-sm font-bold text-primary">
               {priceMeta.primary}
@@ -412,20 +444,20 @@ export function TransactionRoomView({
           {/* Meeting Info Box */}
           <div className="mb-4 rounded-xl border border-line bg-surface/65 p-3 text-xs text-ink">
             <strong className="flex items-center gap-1.5 text-primary">
-              <MapPin className="h-3.5 w-3.5" />
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               Handoff plan
             </strong>
             {transaction.meetingLocation ? (
               <div className="mt-1 space-y-0.5">
                 <p className="font-semibold">{transaction.meetingLocation}</p>
                 {transaction.meetingScheduledAt && (
-                  <p className="text-[11px] text-muted">
+                  <p className="text-[11px] text-ink/80">
                     {new Date(transaction.meetingScheduledAt).toLocaleString()}
                   </p>
                 )}
               </div>
             ) : (
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-[11px] text-ink/80">
                 No meeting spot locked yet. Propose a safe public spot below.
               </p>
             )}
@@ -443,10 +475,10 @@ export function TransactionRoomView({
             )}
 
           {/* Room Action Buttons */}
-          <div className="mt-5 grid gap-2">
+          <div className="mt-5 grid gap-2.5">
             {!isClosed && (
               <Button variant="secondary" size="sm" onClick={openMeetingModal}>
-                <CalendarClock className="h-3.5 w-3.5" />
+                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
                 {transaction.meetingLocation
                   ? "Update / lock meeting"
                   : "Set meeting place & time"}
@@ -463,9 +495,9 @@ export function TransactionRoomView({
                   isLoading={isConfirmingComplete}
                   onClick={handleConfirmComplete}
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {currentUserConfirmed
-                    ? "You confirmed handoff ✓"
+                    ? "You confirmed handoff"
                     : "Confirm handoff complete"}
                 </Button>
               )}
@@ -480,7 +512,7 @@ export function TransactionRoomView({
                   setCancelModalOpen(true);
                 }}
               >
-                <XCircle className="h-3.5 w-3.5" />
+                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 Cancel or dispute
               </Button>
             )}
@@ -490,7 +522,7 @@ export function TransactionRoomView({
               size="sm"
               onClick={() => setReportModalOpen(true)}
             >
-              <Flag className="h-3.5 w-3.5" />
+              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
               Report a concern
             </Button>
           </div>
@@ -508,7 +540,7 @@ export function TransactionRoomView({
           <Input
             label="Public meeting location"
             required
-            placeholder="e.g. Kopi Klotok courtyard / Campus central library lobby"
+            placeholder="e.g. Campus central library lobby"
             value={meetingLocation}
             onChange={(e) => setMeetingLocation(e.target.value)}
           />
@@ -521,12 +553,12 @@ export function TransactionRoomView({
             onChange={(e) => setMeetingScheduledAt(e.target.value)}
           />
 
-          <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-ink">
+          <label className="mt-2 flex min-h-[44px] items-center gap-2.5 text-xs text-ink">
             <input
               type="checkbox"
               checked={lockMeeting}
               onChange={(e) => setLockMeeting(e.target.checked)}
-              className="accent-primary"
+              className="h-4 w-4 accent-primary"
             />
             <span className="font-semibold">
               Lock schedule &amp; move transaction to In Meeting

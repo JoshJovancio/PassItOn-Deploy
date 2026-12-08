@@ -26,6 +26,9 @@ export function Footer() {
             <Link href="/browse" className="transition hover:text-primary">
               Explore
             </Link>
+            <Link href="/about" className="transition hover:text-primary">
+              About
+            </Link>
             <Link href="/post" className="transition hover:text-primary">
               Pass something on
             </Link>

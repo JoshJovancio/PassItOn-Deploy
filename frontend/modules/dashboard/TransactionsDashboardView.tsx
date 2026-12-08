@@ -218,7 +218,7 @@ export function TransactionsDashboardView() {
                             <span className="font-semibold text-ink">
                               {formatTransactionStatus(log.newStatus)}
                             </span>
-                            {log.note ? ` — ${log.note}` : ""} ·{" "}
+                            {log.note ? `: ${log.note}` : ""} ·{" "}
                             {formatRelativeTime(log.createdAt)}
                           </li>
                         ))}

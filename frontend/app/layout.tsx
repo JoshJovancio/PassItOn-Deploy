@@ -18,9 +18,9 @@ const dmSerif = DM_Serif_Display({
 });
 
 export const metadata: Metadata = {
-  title: "PassItOn — Good things deserve another life",
+  title: "PassItOn | Good things deserve another life",
   description:
-    "PassItOn — a friendly local marketplace for things worth passing on.",
+    "PassItOn is a local neighbourhood marketplace for buying, renting, swapping, and gifting everyday items.",
 };
 
 export default function RootLayout({

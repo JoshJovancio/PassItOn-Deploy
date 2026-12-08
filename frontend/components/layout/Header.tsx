@@ -48,7 +48,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper">
-      <div className="mx-auto flex h-[82px] max-w-[1280px] items-center gap-4 px-5 lg:gap-8 lg:px-8">
+      <div className="mx-auto flex min-h-[68px] max-w-[1280px] items-center gap-3 px-4 py-2 sm:h-[82px] sm:gap-4 sm:px-5 lg:gap-8 lg:px-8">
         {/* Brand */}
         <Link
           href="/"
@@ -96,6 +96,9 @@ export function Header() {
           <Link href="/browse" className="transition hover:text-primary">
             Explore
           </Link>
+          <Link href="/about" className="transition hover:text-primary">
+            About
+          </Link>
           <Link
             href="/post"
             className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-white transition hover:opacity-95"
@@ -121,17 +124,18 @@ export function Header() {
               <Link
                 href="/notifications"
                 aria-label="Notifications"
-                className="relative rounded-full p-2 text-ink transition hover:bg-surface/60"
+                className="relative grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-surface/60"
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-5 w-5" aria-hidden="true" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border border-paper bg-danger" />
+                  <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full border border-paper bg-danger" />
                 )}
               </Link>
               <Link
                 href="/dashboard"
-                title={`${user.fullName} — Dashboard & Profile`}
-                className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-xs font-bold text-ink transition hover:border-primary"
+                aria-label={`${user.fullName} dashboard and profile`}
+                title={`${user.fullName}: Dashboard & Profile`}
+                className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-xs font-bold text-ink transition hover:border-primary"
               >
                 {getInitials(user.fullName)}
               </Link>
@@ -158,9 +162,19 @@ export function Header() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
-            className="rounded-full p-2 text-ink lg:hidden"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-ink lg:hidden"
           >
-            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            {mobileOpen ? (
+              <>
+                <X className="h-4 w-4" aria-hidden="true" />
+                <span>Close</span>
+              </>
+            ) : (
+              <>
+                <Menu className="h-4 w-4" aria-hidden="true" />
+                <span>Menu</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -195,6 +209,13 @@ export function Header() {
               className="py-1"
             >
               Explore
+            </Link>
+            <Link
+              href="/about"
+              onClick={() => setMobileOpen(false)}
+              className="py-1"
+            >
+              About
             </Link>
             <Link
               href="/post"

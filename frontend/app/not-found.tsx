@@ -8,7 +8,7 @@ export default function NotFoundPage() {
       <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-surface text-primary">
         <Compass className="h-7 w-7" />
       </div>
-      <Eyebrow className="justify-center">404 — Page not found</Eyebrow>
+      <Eyebrow className="justify-center">404: Page not found</Eyebrow>
       <h1 className="mt-3 font-serif text-4xl text-ink">
         Looks like this item wandered off.
       </h1>

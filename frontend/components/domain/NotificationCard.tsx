@@ -97,7 +97,7 @@ export function NotificationCard({
               href={href}
               className="text-[11px] font-bold text-primary hover:underline"
             >
-              View details →
+              View details
             </Link>
           )}
         </div>

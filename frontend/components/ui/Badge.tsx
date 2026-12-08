@@ -143,7 +143,7 @@ export function StatusPill({
         tone === "completed" &&
           "border-status-completed-line bg-status-completed-bg text-primary",
         tone === "danger" &&
-          "border-status-danger-line bg-status-danger-bg text-danger",
+          "border-status-danger-line bg-status-danger-bg text-status-danger-ink",
         className,
       )}
     >

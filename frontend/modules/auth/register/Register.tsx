@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button, Eyebrow, Input, useToast } from "@/components/ui";
 import { authApi } from "@/lib/api/auth";
@@ -76,18 +75,17 @@ export function RegisterView() {
           </div>
 
           <div className="my-6">
-            <div className="mb-4 text-4xl text-ink">✿ ♡ ✳</div>
             <h2 className="font-serif text-3xl leading-tight text-ink md:text-4xl">
               Good things are better when they&apos;re shared.
             </h2>
-            <p className="mt-3 text-[13px] text-ink/80">
+            <p className="mt-3 text-[13px] text-ink/85">
               Join your neighbourhood exchange to buy, rent, swap, or pass on
               useful items nearby.
             </p>
           </div>
 
-          <span className="text-xs font-medium text-ink/80">
-            Neighbourhood first. Always. ♡
+          <span className="text-xs font-medium text-ink/85">
+            Neighbourhood first. Always.
           </span>
         </div>
 
@@ -104,7 +102,7 @@ export function RegisterView() {
           {formError && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-status-danger-line bg-status-danger-bg px-3.5 py-2.5 text-xs font-medium text-danger"
+              className="mb-4 rounded-xl border border-status-danger-line bg-status-danger-bg px-3.5 py-2.5 text-xs font-medium text-status-danger-ink"
             >
               {formError}
             </div>
@@ -161,7 +159,6 @@ export function RegisterView() {
               className="mt-2 w-full"
             >
               Create account
-              <ArrowUpRight className="h-4 w-4" />
             </Button>
           </form>
 

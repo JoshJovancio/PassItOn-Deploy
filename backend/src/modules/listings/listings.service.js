@@ -200,10 +200,18 @@ export const listingsService = {
       });
     }
 
-    const latitude = payload.latitude ?? user.latitude;
-    const longitude = payload.longitude ?? user.longitude;
-    let areaName = payload.areaName ?? user.areaName;
+    const hasExplicitCoords =
+      payload.latitude !== undefined && payload.longitude !== undefined;
+    const latitude = hasExplicitCoords ? payload.latitude : user.latitude;
+    const longitude = hasExplicitCoords ? payload.longitude : user.longitude;
 
+    let areaName = payload.areaName;
+    if (!areaName && hasExplicitCoords) {
+      areaName = await reverseGeocodeAreaName(latitude, longitude);
+    }
+    if (!areaName) {
+      areaName = user.areaName;
+    }
     if (
       !areaName &&
       latitude !== null &&
@@ -337,6 +345,21 @@ export const listingsService = {
     const newImageUrls = [...uploadedUrls, ...(payload.imageUrls ?? [])];
     const replaceImages = payload.replaceImages ?? false;
 
+    let resolvedUpdateAreaName = payload.areaName;
+    if (
+      resolvedUpdateAreaName === undefined &&
+      payload.latitude !== undefined &&
+      payload.longitude !== undefined
+    ) {
+      const geocoded = await reverseGeocodeAreaName(
+        payload.latitude,
+        payload.longitude,
+      );
+      if (geocoded) {
+        resolvedUpdateAreaName = geocoded;
+      }
+    }
+
     const updateData = {
       ...(payload.title !== undefined ? { title: payload.title } : {}),
       ...(payload.description !== undefined
@@ -353,7 +376,9 @@ export const listingsService = {
       ...(payload.longitude !== undefined
         ? { longitude: payload.longitude }
         : {}),
-      ...(payload.areaName !== undefined ? { areaName: payload.areaName } : {}),
+      ...(resolvedUpdateAreaName !== undefined
+        ? { areaName: resolvedUpdateAreaName }
+        : {}),
       transactionType: nextTransactionType,
       ...typeFields,
     };
@@ -361,6 +386,8 @@ export const listingsService = {
     const updated = await listingsRepository.updateWithImages(id, updateData, {
       newImageUrls,
       replaceImages,
+      actorId: user.id,
+      listingTitle: payload.title ?? existing.title,
     });
 
     if (replaceImages && newImageUrls.length > 0) {
@@ -396,6 +423,9 @@ export const listingsService = {
       );
     }
 
-    return listingsRepository.softDelete(id);
+    return listingsRepository.softDelete(id, {
+      actorId: user.id,
+      listingTitle: existing.title,
+    });
   },
 };

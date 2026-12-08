@@ -140,7 +140,69 @@ export const listingsRepository = {
     });
   },
 
-  updateWithImages(id, listingData, { newImageUrls = [], replaceImages = false }) {
+  async rejectPendingRequestsTx(
+    tx,
+    { listingId, listingTitle, actorId, reason },
+  ) {
+    const pending = await tx.transaction.findMany({
+      where: {
+        listingId,
+        status: "REQUESTED",
+      },
+      select: {
+        id: true,
+        requesterId: true,
+        offeredListingId: true,
+      },
+    });
+
+    if (pending.length === 0) return;
+
+    const now = new Date();
+    for (const reqTx of pending) {
+      await tx.transaction.update({
+        where: { id: reqTx.id },
+        data: {
+          status: "REJECTED",
+          rejectionReason: reason,
+          roomClosedAt: now,
+        },
+      });
+
+      await tx.transactionAuditLog.create({
+        data: {
+          transactionId: reqTx.id,
+          triggeringUserId: actorId ?? null,
+          previousStatus: "REQUESTED",
+          newStatus: "REJECTED",
+          note: reason,
+        },
+      });
+
+      if (reqTx.offeredListingId) {
+        await tx.listing.update({
+          where: { id: reqTx.offeredListingId },
+          data: { status: "ACTIVE" },
+        });
+      }
+
+      await tx.notification.create({
+        data: {
+          userId: reqTx.requesterId,
+          type: "REQUEST_REJECTED",
+          title: "Request Closed",
+          body: `Your request for "${listingTitle}" was closed because the listing is no longer available.`,
+          relatedTransactionId: reqTx.id,
+        },
+      });
+    }
+  },
+
+  updateWithImages(
+    id,
+    listingData,
+    { newImageUrls = [], replaceImages = false, actorId, listingTitle } = {},
+  ) {
     return prisma.$transaction(async (tx) => {
       if (replaceImages && newImageUrls.length > 0) {
         await tx.listingImage.deleteMany({ where: { listingId: id } });
@@ -160,26 +222,59 @@ export const listingsRepository = {
         });
       }
 
-      return tx.listing.update({
+      const updated = await tx.listing.update({
         where: { id },
         data: listingData,
         include: listingInclude,
       });
+
+      if (
+        listingData.status === "ARCHIVED" ||
+        listingData.status === "UNAVAILABLE"
+      ) {
+        await listingsRepository.rejectPendingRequestsTx(tx, {
+          listingId: id,
+          listingTitle: listingTitle ?? updated.title,
+          actorId,
+          reason:
+            listingData.status === "ARCHIVED"
+              ? "Listing was archived by the owner"
+              : "Listing was marked unavailable by the owner",
+        });
+      }
+
+      return updated;
     });
   },
 
-  softDelete(id) {
-    return prisma.listing.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-        status: "ARCHIVED",
-      },
-      select: {
-        id: true,
-        status: true,
-        deletedAt: true,
-      },
+  softDelete(id, { actorId, listingTitle } = {}) {
+    return prisma.$transaction(async (tx) => {
+      const deleted = await tx.listing.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          status: "ARCHIVED",
+        },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          deletedAt: true,
+        },
+      });
+
+      await listingsRepository.rejectPendingRequestsTx(tx, {
+        listingId: id,
+        listingTitle: listingTitle ?? deleted.title,
+        actorId,
+        reason: "Listing was deleted by the owner",
+      });
+
+      return {
+        id: deleted.id,
+        status: deleted.status,
+        deletedAt: deleted.deletedAt,
+      };
     });
   },
 };
