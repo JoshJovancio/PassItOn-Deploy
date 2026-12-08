@@ -6,19 +6,6 @@ const optionalNonEmptyString = z.preprocess((val) => {
   return val;
 }, z.string().trim().min(1).optional());
 
-const optionalPort = z.preprocess((val) => {
-  if (val === "" || val === null || val === undefined) return undefined;
-  return Number(val);
-}, z.number().int().positive().max(65535).optional());
-
-const optionalBoolean = z.preprocess((val) => {
-  if (val === "" || val === null || val === undefined) return undefined;
-  if (typeof val === "boolean") return val;
-  if (val === "true" || val === "1") return true;
-  if (val === "false" || val === "0") return false;
-  return val;
-}, z.boolean().optional());
-
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -49,12 +36,9 @@ const envSchema = z.object({
   // External: Google Maps Platform
   GOOGLE_MAPS_API_KEY: optionalNonEmptyString,
 
-  // External: SMTP / Email
-  SMTP_HOST: optionalNonEmptyString,
-  SMTP_PORT: optionalPort,
-  SMTP_SECURE: optionalBoolean,
-  SMTP_USER: optionalNonEmptyString,
-  SMTP_PASS: optionalNonEmptyString,
+  // External: Resend HTTPS Email API (OTP delivery)
+  RESEND_API_KEY: optionalNonEmptyString,
+  EMAIL_FROM: optionalNonEmptyString,
   SMTP_FROM: optionalNonEmptyString,
 
   // External: Cloudflare R2 (S3-compatible Object Storage)

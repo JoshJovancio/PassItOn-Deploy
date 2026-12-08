@@ -1,5 +1,10 @@
+import { jest } from "@jest/globals";
 import { extractApproximateAreaFromGeocodeResults } from "../../src/services/geoService.js";
-import { emailService } from "../../src/services/emailService.js";
+import {
+  buildOtpEmailPayload,
+  emailService,
+  sendViaResendApi,
+} from "../../src/services/emailService.js";
 import { storageService } from "../../src/services/storageService.js";
 
 describe("Phase 7 external integration adapters (test-safe mode)", () => {
@@ -41,6 +46,44 @@ describe("Phase 7 external integration adapters (test-safe mode)", () => {
     });
     expect(result.mode).toBe("console");
     expect(result.delivered).toBe(false);
+  });
+
+  test("sendViaResendApi posts expected Bearer header and JSON payload to Resend HTTPS API", async () => {
+    const originalFetch = global.fetch;
+    const mockFetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "re_mock_msg_123" }),
+    });
+    global.fetch = mockFetch;
+
+    try {
+      const payload = buildOtpEmailPayload({
+        to: "user@example.com",
+        fullName: "Jane Doe",
+        code: "654321",
+        expiresInMinutes: 10,
+      });
+
+      const res = await sendViaResendApi(payload, "re_test_key");
+
+      expect(res).toEqual({
+        delivered: true,
+        mode: "resend",
+        messageId: "re_mock_msg_123",
+      });
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      const [url, options] = mockFetch.mock.calls[0];
+      expect(url).toBe("https://api.resend.com/emails");
+      expect(options.method).toBe("POST");
+      expect(options.headers.Authorization).toBe("Bearer re_test_key");
+      const sentBody = JSON.parse(options.body);
+      expect(sentBody.to).toEqual(["user@example.com"]);
+      expect(sentBody.text).toContain("654321");
+      expect(sentBody.html).toContain("654321");
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   test("storageService uses local driver under NODE_ENV=test and cleans up files", async () => {
