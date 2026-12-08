@@ -9,7 +9,8 @@
     "test:unit": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js tests/unit",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.js",
+    "seed:demo": "node prisma/seed-demo.js"
   },
   "keywords": [],
   "author": "",

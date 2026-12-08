@@ -69,32 +69,89 @@ export const extractApproximateAreaFromGeocodeResults = (results = []) => {
 };
 
 /**
- * Reverse-geocode coordinates into an approximate public area name via Google Maps Platform.
- * Returns null gracefully if API key is unset, in test mode, or if the API call fails.
+ * Extract ONLY an approximate area name (suburb / neighbourhood / district / city)
+ * from OpenStreetMap Nominatim reverse-geocode response — never exact street addresses.
+ */
+export const extractApproximateAreaFromNominatim = (data) => {
+  const addr = data?.address;
+  if (!addr || typeof addr !== "object") return null;
+
+  const primary =
+    addr.suburb ||
+    addr.neighbourhood ||
+    addr.village ||
+    addr.city_district ||
+    addr.town ||
+    addr.hamlet;
+  const secondary =
+    addr.city || addr.county || addr.municipality || addr.state_district || addr.state;
+
+  const parts = [];
+  if (primary) parts.push(primary);
+  if (secondary && secondary !== primary) parts.push(secondary);
+
+  return parts.length > 0 ? parts.join(", ") : null;
+};
+
+/**
+ * Reverse-geocode coordinates into an approximate public area name via Google Maps Platform,
+ * with a privacy-safe OpenStreetMap Nominatim (zoom=14) fallback when Google Maps key is unset.
+ * Returns null gracefully in test mode or if both lookups fail.
  */
 export const reverseGeocodeAreaName = async (latitude, longitude) => {
-  if (!env.GOOGLE_MAPS_API_KEY || env.NODE_ENV === "test") {
+  if (env.NODE_ENV === "test") {
     return null;
+  }
+
+  if (env.GOOGLE_MAPS_API_KEY) {
+    try {
+      const params = new URLSearchParams({
+        latlng: `${latitude},${longitude}`,
+        key: env.GOOGLE_MAPS_API_KEY,
+        result_type:
+          "sublocality|locality|administrative_area_level_2|administrative_area_level_1",
+      });
+
+      const response = await fetch(
+        `https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`,
+        { signal: AbortSignal.timeout(3000) },
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.status === "OK") {
+          const area = extractApproximateAreaFromGeocodeResults(data.results);
+          if (area) return area;
+        }
+      }
+    } catch {
+      // Fall through to Nominatim fallback
+    }
   }
 
   try {
     const params = new URLSearchParams({
-      latlng: `${latitude},${longitude}`,
-      key: env.GOOGLE_MAPS_API_KEY,
-      result_type:
-        "sublocality|locality|administrative_area_level_2|administrative_area_level_1",
+      format: "jsonv2",
+      lat: String(latitude),
+      lon: String(longitude),
+      zoom: "14",
+      addressdetails: "1",
     });
 
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`,
-      { signal: AbortSignal.timeout(3000) },
+      `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
+      {
+        headers: {
+          "User-Agent": "PassItOn-LocalMarketplace/1.0",
+          "Accept-Language": "en,id",
+        },
+        signal: AbortSignal.timeout(4000),
+      },
     );
 
     if (!response.ok) return null;
     const data = await response.json();
-    if (data.status !== "OK") return null;
-
-    return extractApproximateAreaFromGeocodeResults(data.results);
+    return extractApproximateAreaFromNominatim(data);
   } catch {
     return null;
   }
