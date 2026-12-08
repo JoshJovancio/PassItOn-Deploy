@@ -9,7 +9,12 @@
 ### 1.1 Base URL & Versioning
 - **HTTP Base Path:** `/api/v1`
 - **Health Check:** `GET /api/health`
-- **WebSocket Path:** `/ws/transaction-room/:id` (WSS in production)
+- **Swagger UI (non-production):** `GET /api-docs` (`GET /api-docs.json` for raw OpenAPI 3.0 spec)
+- **WebSocket Path:** `/ws/transaction-room/:id` (`ws://` in dev, `wss://` in production)
+- **Dev Seed Accounts (Password: `Password123`):**
+  - `ADMIN`: `admin@gmail.com`
+  - `OPERATOR`: `operator@gmail.com`
+  - `MEMBER`: `member@gmail.com`
 
 ### 1.2 Standard Response Envelope
 Matches `backend/src/utils/apiResponse.js`:
@@ -35,7 +40,8 @@ Matches `backend/src/utils/apiResponse.js`:
 *(Note: `errors` is optional; used for field-level Zod validation errors or development stack details.)*
 
 ### 1.3 Authentication & Session Transport
-- **JWT (`HS256`)** delivered via **HTTP-only cookie** (`passiton_token`, currently `teksid_token` in starter) **or** `Authorization: Bearer <token>` header.
+- **JWT (`HS256`)** delivered via **HTTP-only cookie** (`passiton_token`, use `credentials: "include"` from Next.js) **or** `Authorization: Bearer <token>` header.
+- Auth endpoints (`register`, `login`, `verify-otp`) set the `passiton_token` cookie **and** return `{ user, token }` in `data`.
 - **Roles (`Role` enum):** `MEMBER`, `OPERATOR`, `ADMIN`.
 - **Account Status (`UserStatus` enum):** `ACTIVE`, `FLAGGED`, `SUSPENDED`.
   - `SUSPENDED` users are blocked from authenticated actions (`403 Forbidden`).
@@ -130,10 +136,28 @@ Matches `backend/src/utils/apiResponse.js`:
 **Privacy Rule (PRD):**
 - Public/other-user responses must **never** expose raw `latitude`, `longitude`, or exact street address—only `areaName` and calculated approximate distance (`distanceKm`).
 
+**`GET /api/v1/users/dashboard/summary` Response (`200`):**
+```json
+{
+  "success": true,
+  "message": "Dashboard summary retrieved",
+  "data": {
+    "summary": {
+      "activeListingsCount": 3,
+      "reservedListingsCount": 1,
+      "pendingIncomingRequestsCount": 2,
+      "pendingOutgoingRequestsCount": 1,
+      "activeTransactionsCount": 1,
+      "unreadNotificationsCount": 4
+    }
+  }
+}
+```
+
 **`PATCH /api/v1/users/profile/location` Body:**
 - `latitude`: `number` (`-90` to `90`)
 - `longitude`: `number` (`-180` to `180`)
-- `areaName`: `string` (optional if reverse-geocoded via Google Maps Platform)
+- `areaName`: `string` (optional — auto-resolved via Google Maps Platform to approximate neighborhood/city when omitted)
 - `searchRadiusKm`: `integer` (`1` to `25`, default `5`)
 
 ---
@@ -165,13 +189,26 @@ Matches `backend/src/utils/apiResponse.js`:
 - `categoryId`: `uuid` (must exist and `isActive: true`)
 - `condition`: `ItemCondition`
 - `transactionType`: `TransactionType`
-- `images`: ≥ 1 uploaded image (stored in Object Storage; persisted in `ListingImage` with `displayOrder`)
+- `images`: ≥ 1 uploaded image via `multipart/form-data` (`images` field, max 5 files, JPEG/PNG/WebP, max 5 MB each; stored in Cloudflare R2) or JSON `imageUrls` array.
 - Conditional fields by `transactionType`:
   - `SALE`: `price` (`decimal >= 0`, required)
   - `RENT`: `pricePerDay` (`decimal > 0`, required), `maxRentalDays` (`int >= 1`, required)
   - `EXCHANGE`: `desiredExchangeInfo` (`string`, required)
-  - `FREE`: no price, rental, or exchange fields required (`price` = `null` or `0`)
-- `latitude`, `longitude`, `areaName`: required (or inherited from user profile).
+  - `FREE`: no price, rental, or exchange fields required (`price` = `null`)
+- `latitude`, `longitude`, `areaName`: optional if already configured on user profile; if `lat`/`lng` are sent without `areaName`, Google Maps reverse-geocoding auto-populates an approximate `areaName`.
+
+**`GET /api/v1/listings` Response (`200`):**
+```json
+{
+  "success": true,
+  "message": "Listings retrieved",
+  "data": {
+    "listings": [],
+    "pagination": { "page": 1, "limit": 20, "total": 0, "totalPages": 1 },
+    "searchContext": { "hasLocation": true, "radiusKm": 5, "expandRadius": false }
+  }
+}
+```
 
 ---
 
@@ -222,15 +259,34 @@ Matches `backend/src/utils/apiResponse.js`:
 - Available once status is `ACCEPTED`, `IN_MEETING`, or `COMPLETION_PENDING`.
 - Permanently read-only (sending blocked) once status is `COMPLETED`, `CANCELLED`, or `DISPUTED` (`roomClosedAt != null`).
 
+**`GET /api/v1/transactions/:id/messages` Response (`200`):**
+```json
+{
+  "success": true,
+  "message": "Transaction Room messages retrieved",
+  "data": {
+    "transactionId": "uuid",
+    "status": "ACCEPTED",
+    "roomOpen": true,
+    "roomClosedAt": null,
+    "messages": [],
+    "pagination": { "page": 1, "limit": 50, "total": 0, "totalPages": 1 }
+  }
+}
+```
+
 **WebSocket Contract (`/ws/transaction-room/:id`):**
-- **Auth on Handshake:** Validate JWT from cookie or query/header token; verify user is `ownerId` or `requesterId`.
+- **Auth on Handshake:** Validates JWT from `passiton_token` cookie, `Authorization: Bearer <token>` header, or `?token=<jwt>` query param; verifies user is `ownerId` or `requesterId` (`401`/`403` on failure).
+- **Wire Envelope:** Every message is JSON `{ "event": "<name>", "data": { ... } }`.
 - **Inbound Events (Client → Server):**
-  - `send_message`: `{ "content": "string" }`
-    - Persists `TransactionMessage` (`deliveryStatus: "SENT"`, UTC `createdAt`), emits `receive_message` to room participants, and triggers `Notification` (`NEW_MESSAGE`) for the offline/other participant.
-  - `mark_read`: `{ "messageIds": ["uuid"] }` (updates `deliveryStatus` to `READ`).
+  - `send_message`: `{ "event": "send_message", "data": { "content": "string (1-2000 chars)" } }`
+    - Persists `TransactionMessage` (`deliveryStatus: "DELIVERED"` if recipient is connected, else `"SENT"`), broadcasts `receive_message` to room participants, and triggers `Notification` (`NEW_MESSAGE`) for the other participant.
+  - `mark_read`: `{ "event": "mark_read", "data": { "messageIds": ["uuid"] } }` (updates `deliveryStatus` to `"READ"` and broadcasts `messages_read`).
 - **Outbound Events (Server → Client):**
-  - `receive_message`: `{ "id": "uuid", "transactionId": "uuid", "senderId": "uuid", "content": "string", "deliveryStatus": "SENT", "createdAt": "ISO-8601" }`
-  - `room_closed`: `{ "transactionId": "uuid", "status": "COMPLETED | CANCELLED | DISPUTED", "roomClosedAt": "ISO-8601" }`
+  - `receive_message`: `{ "event": "receive_message", "data": { "id": "uuid", "transactionId": "uuid", "senderId": "uuid", "content": "string", "deliveryStatus": "SENT | DELIVERED | READ", "createdAt": "ISO-8601", "sender": { "id": "uuid", "fullName": "string" } } }`
+  - `messages_read`: `{ "event": "messages_read", "data": { "transactionId": "uuid", "messageIds": ["uuid"], "readBy": "uuid", "updatedCount": 1 } }`
+  - `room_closed`: `{ "event": "room_closed", "data": { "transactionId": "uuid", "status": "COMPLETED | CANCELLED | DISPUTED", "roomClosedAt": "ISO-8601" } }`
+  - `error`: `{ "event": "error", "message": "Human-readable error message" }`
 
 ---
 
@@ -247,7 +303,8 @@ Matches `backend/src/utils/apiResponse.js`:
 | Method | Path | Auth | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/moderation/reports` | Verified `MEMBER` | Submit a report against a listing or user. |
-| `GET` | `/api/v1/moderation/reports` | `OPERATOR`, `ADMIN` | View pending/under-review reports with reported listing/user details. |
+| `GET` | `/api/v1/moderation/reports` | `OPERATOR`, `ADMIN` | View pending/under-review/resolved reports with reported listing/user details. |
+| `GET` | `/api/v1/moderation/reports/:id` | `OPERATOR`, `ADMIN` | View single incident report details. |
 | `PATCH` | `/api/v1/moderation/reports/:id/resolve` | `OPERATOR`, `ADMIN` | Resolve a report with a `ModerationAction`. |
 
 **`POST /api/v1/moderation/reports` Body:**

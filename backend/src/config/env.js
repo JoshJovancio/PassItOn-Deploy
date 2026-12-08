@@ -1,6 +1,11 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const optionalNonEmptyString = z.preprocess((val) => {
+  if (typeof val === "string" && val.trim() === "") return undefined;
+  return val;
+}, z.string().trim().min(1).optional());
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -27,14 +32,22 @@ const envSchema = z.object({
   OTP_EXPIRY_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
   OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
   UPLOAD_DIR: z.string().min(1).default("uploads"),
-  GOOGLE_MAPS_API_KEY: z.string().optional(),
-  SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().int().positive().optional(),
-  SMTP_USER: z.string().optional(),
-  SMTP_PASS: z.string().optional(),
-  SMTP_FROM: z.string().optional(),
-  ADMIN_SEED_EMAIL: z.string().email().default("admin@passiton.local"),
-  ADMIN_SEED_PASSWORD: z.string().min(8).default("Admin1234"),
+
+  // External: Google Maps Platform
+  GOOGLE_MAPS_API_KEY: optionalNonEmptyString,
+
+  // External: Resend HTTPS Email API (OTP delivery)
+  RESEND_API_KEY: optionalNonEmptyString,
+  EMAIL_FROM: optionalNonEmptyString,
+  SMTP_FROM: optionalNonEmptyString,
+
+  // External: Cloudflare R2 (S3-compatible Object Storage)
+  R2_ACCOUNT_ID: optionalNonEmptyString,
+  R2_ACCESS_KEY_ID: optionalNonEmptyString,
+  R2_SECRET_ACCESS_KEY: optionalNonEmptyString,
+  R2_BUCKET_NAME: optionalNonEmptyString,
+  R2_ENDPOINT: optionalNonEmptyString,
+  R2_PUBLIC_URL: optionalNonEmptyString,
 });
 
 const parsed = envSchema.safeParse(process.env);

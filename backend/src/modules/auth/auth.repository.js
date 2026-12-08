@@ -1,10 +1,19 @@
 import { prisma } from "../../config/db.js";
 
-const accountSelect = {
+export const safeUserSelect = {
   id: true,
-  name: true,
+  fullName: true,
   email: true,
+  phoneNumber: true,
   role: true,
+  status: true,
+  isVerified: true,
+  latitude: true,
+  longitude: true,
+  areaName: true,
+  searchRadiusKm: true,
+  createdAt: true,
+  updatedAt: true,
 };
 
 export const authRepository = {
@@ -12,36 +21,81 @@ export const authRepository = {
     return prisma.user.findUnique({
       where: { email },
       select: {
-        ...accountSelect,
-        password: true,
+        ...safeUserSelect,
+        passwordHash: true,
       },
     });
   },
 
-  findAccountByIdAndRole(id, role) {
-    return prisma.user.findFirst({
-      where: {
-        id,
-        role,
-      },
-      select: accountSelect,
+  findUserById(id) {
+    return prisma.user.findUnique({
+      where: { id },
+      select: safeUserSelect,
     });
   },
 
-  createPublicUser(data) {
+  createMember(data) {
     return prisma.user.create({
       data,
-      select: accountSelect,
+      select: safeUserSelect,
     });
   },
 
-  findUserByEmailExcludingId(email, id) {
-    return prisma.user.findFirst({
+  invalidateUnusedOtps(userId) {
+    return prisma.otpVerification.updateMany({
       where: {
-        email,
-        id: { not: id },
+        userId,
+        usedAt: null,
       },
-      select: { id: true },
+      data: {
+        usedAt: new Date(),
+      },
+    });
+  },
+
+  createOtp({ userId, code, expiresAt }) {
+    return prisma.otpVerification.create({
+      data: {
+        userId,
+        code,
+        expiresAt,
+      },
+    });
+  },
+
+  findLatestUnusedOtp(userId) {
+    return prisma.otpVerification.findFirst({
+      where: {
+        userId,
+        usedAt: null,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+  },
+
+  incrementOtpAttempts(otpId) {
+    return prisma.otpVerification.update({
+      where: { id: otpId },
+      data: {
+        attempts: { increment: 1 },
+      },
+    });
+  },
+
+  markOtpUsedAndVerifyUser(otpId, userId) {
+    return prisma.$transaction(async (tx) => {
+      await tx.otpVerification.update({
+        where: { id: otpId },
+        data: { usedAt: new Date() },
+      });
+
+      return tx.user.update({
+        where: { id: userId },
+        data: { isVerified: true },
+        select: safeUserSelect,
+      });
     });
   },
 };

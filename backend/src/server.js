@@ -1,8 +1,14 @@
 import app from "./app.js";
 import { connectDB, disconnectDB } from "./config/db.js";
 import { env } from "./config/env.js";
+import {
+  startAutoCompleteJob,
+  stopAutoCompleteJob,
+} from "./jobs/autoCompleteTransactions.js";
+import { attachTransactionRoomWebSocket } from "./modules/chat/transactionRoom.ws.js";
 
 let server;
+let wsRoomServer;
 let shuttingDown = false;
 
 const closeServer = () =>
@@ -37,6 +43,10 @@ const shutdown = async (signal, exitCode = 0) => {
   forceExitTimer.unref();
 
   try {
+    stopAutoCompleteJob();
+    if (wsRoomServer) {
+      await wsRoomServer.close();
+    }
     await closeServer();
     await disconnectDB();
   } catch (error) {
@@ -54,7 +64,10 @@ const startServer = async () => {
 
     server = app.listen(env.PORT, () => {
       console.log(`PassItOn API listening on port ${env.PORT}`);
+      startAutoCompleteJob();
     });
+
+    wsRoomServer = attachTransactionRoomWebSocket(server);
 
     server.on("error", (error) => {
       console.error("HTTP server error:", error);

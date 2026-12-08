@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #ffffff;
+  --surface: #c4e7e5;
+  --ink: #19244e;
+  --primary: #253c96;
+  --accent-blue: #253c96;
+  --accent-yellow: #f59a1e;
+  --muted: #58647d;
+  --line: #d9e4e8;
+  --danger: #dc2626;
+  --shadow: 0 4px 20px rgba(25, 36, 78, 0.1);
+  --radius: 20px;
+
+  /* Semantic soft status & tag tokens from PassItOn palette */
+  --status-pending-bg: #fff0d6;
+  --status-pending-ink: #8a3a18;
+  --status-pending-line: #f8c56d;
+  --status-completed-bg: #d9f0ee;
+  --status-completed-line: #a6d8d4;
+  --status-danger-bg: #fee2e2;
+  --status-danger-ink: #b91c1c;
+  --status-danger-line: #fecaca;
+  --tag-rent-bg: rgba(247, 183, 49, 0.3);
+  --tag-exchange-bg: rgba(63, 169, 245, 0.2);
+  --tag-free-bg: #d9f0ee;
+  --backdrop-overlay: rgba(25, 36, 78, 0.48);
+
+  /* Category icon pastel tiles */
+  --cat-1: #c4e7e5;
+  --cat-2: #fce0d5;
+  --cat-3: #d9f0ee;
+  --cat-4: #f59a1e;
+  --cat-5: #dce5f7;
+  --cat-6: #e7eaf7;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-primary: var(--primary);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-yellow: var(--accent-yellow);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+
+  --color-status-pending-bg: var(--status-pending-bg);
+  --color-status-pending-ink: var(--status-pending-ink);
+  --color-status-pending-line: var(--status-pending-line);
+  --color-status-completed-bg: var(--status-completed-bg);
+  --color-status-completed-line: var(--status-completed-line);
+  --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-danger-ink: var(--status-danger-ink);
+  --color-status-danger-line: var(--status-danger-line);
+  --color-tag-rent-bg: var(--tag-rent-bg);
+  --color-tag-exchange-bg: var(--tag-exchange-bg);
+  --color-tag-free-bg: var(--tag-free-bg);
+  --color-backdrop: var(--backdrop-overlay);
+
+  --color-cat-1: var(--cat-1);
+  --color-cat-2: var(--cat-2);
+  --color-cat-3: var(--cat-3);
+  --color-cat-4: var(--cat-4);
+  --color-cat-5: var(--cat-5);
+  --color-cat-6: var(--cat-6);
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-dm-serif), ui-serif, Georgia, serif;
+
+  --shadow-card: var(--shadow);
+  --radius-card: var(--radius);
+  --animate-toast-in: toast-in 0.2s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Base-layer interaction affordances (antislop R-39) */
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
