@@ -23,6 +23,7 @@ import { sendSuccess } from "./utils/apiResponse.js";
 const app = express();
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json({ limit: "100kb" }));
